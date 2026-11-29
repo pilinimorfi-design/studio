@@ -10,11 +10,11 @@ export function SiteFooter() {
           {/* Column 1: Logo & copyright */}
           <div className="flex flex-col items-center text-center gap-3 md:items-start md:text-left">
             <p className="flex items-center gap-2 font-display text-xl md:text-2xl font-medium opacity-75 hover:opacity-100">
-              <img src={logo} alt="" aria-hidden="true" className="size-12 object-contain" />
+              <img src={logo} alt="" aria-hidden="true" className="size-12 object-contain logo-spin-3d" />
               <span>Πήλινη Μορφή</span>
             </p>
             <div className="space-y-0.5 mt-0.5 text-[10px] opacity-85 leading-tight">
-              <p>© 2026 Εργαστήριο αγγειοπλαστικής Πήλινη Μορφή.</p>
+              <p>© 2026 Εργαστήριο κεραμικής Πήλινη Μορφή.</p>
               <p>Όλα τα δικαιώματα διατηρούνται.</p>
             </div>
           </div>

@@ -51,7 +51,7 @@ export function ReviewModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md p-2 pt-3">
         <div className="flex items-center justify-center gap-2 mt-0 mb-0">
-          <img src={logo} alt="" aria-hidden="true" className="size-10 sm:size-12" />
+          <img src={logo} alt="" aria-hidden="true" className="size-10 sm:size-12 logo-spin-3d" />
           <span className="font-display text-xl font-bold tracking-tight text-foreground">
             Πήλινη Μορφή
           </span>

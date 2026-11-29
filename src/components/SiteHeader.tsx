@@ -36,7 +36,7 @@ export function SiteHeader() {
               src={logo}
               alt=""
               aria-hidden="true"
-              className="size-10 object-contain sm:size-12"
+              className="size-10 object-contain sm:size-12 logo-spin-3d"
             />
             <span>Πήλινη Μορφή</span>
           </Link>

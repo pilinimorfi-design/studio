@@ -81,7 +81,7 @@ function OrderConfirmationPage() {
         <>
           <CheckCircle2 className="mx-auto size-12 text-primary" />
           <p className="mt-5 flex items-center justify-center gap-2 font-display text-lg font-semibold">
-            <img src={logo} alt="" aria-hidden="true" className="size-10 object-contain" />
+            <img src={logo} alt="" aria-hidden="true" className="size-10 object-contain logo-spin-3d" />
             <span>Πήλινη Μορφή</span>
           </p>
           <h1 className="mt-5 font-display text-3xl">Η παραγγελία σας επιβεβαιώθηκε</h1>
