@@ -154,13 +154,19 @@
 
 @keyframes logo-spin-3d {
   0% {
-    transform: perspective(600px) rotateY(0deg);
+    transform: perspective(600px) rotateY(0deg) scaleX(1);
+  }
+  16.666% {
+    transform: perspective(600px) rotateY(90deg) scaleX(1);
+  }
+  16.667% {
+    transform: perspective(600px) rotateY(90deg) scaleX(-1);
   }
   33.333% {
-    transform: perspective(600px) rotateY(180deg);
+    transform: perspective(600px) rotateY(180deg) scaleX(-1);
   }
   100% {
-    transform: perspective(600px) rotateY(180deg);
+    transform: perspective(600px) rotateY(180deg) scaleX(-1);
   }
 }
 
