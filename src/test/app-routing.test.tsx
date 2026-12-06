@@ -50,9 +50,10 @@ describe("App routing", () => {
   it("matches the product management page", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 
-    const matches = router.matchRoutes("/admin/products");
+    const matches = router.matchRoutes("/ProductsPM/products");
 
-    expect(matches.at(-1)?.routeId).toBe("/admin/products");
+    expect(matches.at(-1)?.routeId).toBe("/ProductsPM/products");
+    expect(router.matchRoutes("/admin/products").at(-1)?.routeId).not.toBe("/admin/products");
   });
 
   it("matches the checkout page", () => {

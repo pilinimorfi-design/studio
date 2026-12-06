@@ -1,4 +1,4 @@
-import { useState, useRef, type FormEvent } from "react";
+import { useEffect, useState, useRef, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Pencil, Plus, Trash2, Upload } from "lucide-react";
@@ -136,6 +136,7 @@ export function ProductManagementForm() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const categorySelectRef = useRef<HTMLButtonElement>(null);
   const products = useQuery({
     queryKey: ["admin-products"],
     queryFn: () => listManagedProducts({ data: { adminPassword } }),
@@ -148,6 +149,13 @@ export function ProductManagementForm() {
     enabled: isAdmin,
     retry: false,
   });
+
+  useEffect(() => {
+    if (!isAdmin || !products.isSuccess || !categories.isSuccess) return;
+
+    categorySelectRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    categorySelectRef.current?.focus({ preventScroll: true });
+  }, [categories.isSuccess, isAdmin, products.isSuccess]);
 
   function resetForm() {
     setForm(emptyForm());
@@ -313,6 +321,11 @@ export function ProductManagementForm() {
               : "Δεν ήταν δυνατή η φόρτωση των προϊόντων."}
           </p>
         )}
+        {isAdmin && products.isSuccess && categories.isSuccess && (
+          <p role="status" className="mt-4 text-sm text-primary">
+            Η σύνδεση στο διαχειριστικό ολοκληρώθηκε. Η εστίαση μεταφέρθηκε στην κατηγορία.
+          </p>
+        )}
       </section>
 
       {isAdmin && categories.isError && (
@@ -345,7 +358,11 @@ export function ProductManagementForm() {
                   onValueChange={(categoryId) => setForm({ ...form, categoryId })}
                   required
                 >
-                  <SelectTrigger id="product-category" aria-label="Κατηγορία">
+                  <SelectTrigger
+                    ref={categorySelectRef}
+                    id="product-category"
+                    aria-label="Κατηγορία"
+                  >
                     <SelectValue placeholder="Επιλέξτε κατηγορία" />
                   </SelectTrigger>
                   <SelectContent>

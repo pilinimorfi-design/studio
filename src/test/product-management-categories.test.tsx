@@ -22,6 +22,7 @@ const categoryMocks = vi.hoisted(() => ({
   updateManagedProduct: vi.fn(),
   deleteManagedProduct: vi.fn(),
   createProductSku: vi.fn(() => "PM-11111111-1111-4111-8111-111111111111"),
+  DEFAULT_CARE_INSTRUCTIONS: "Οδηγίες φροντίδας",
   formatPrice: vi.fn(() => "€25,00"),
 }));
 
@@ -63,6 +64,14 @@ describe("ProductManagementForm categories", () => {
     fireEvent.click(screen.getByRole("button", { name: "Φόρτωση καταλόγου" }));
 
     const categorySelect = await screen.findByRole("combobox", { name: "Κατηγορία" });
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Η σύνδεση στο διαχειριστικό ολοκληρώθηκε.",
+    );
+    expect(categorySelect).toHaveFocus();
+    expect(categorySelect.scrollIntoView).toHaveBeenCalledWith({
+      behavior: "smooth",
+      block: "center",
+    });
     expect(screen.getByLabelText("Απόθεμα (τεμάχια)")).toHaveValue(1);
     fireEvent.click(categorySelect);
     expect(await screen.findByRole("option", { name: "Μπολ" })).toBeInTheDocument();

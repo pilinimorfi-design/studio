@@ -22,7 +22,7 @@ import { Route as SeminarTermsRouteImport } from './routes/seminar-terms'
 import { Route as SeminarsRouteImport } from './routes/seminars'
 import { Route as SpecialOrdersRouteImport } from './routes/special-orders'
 import { Route as TermsRouteImport } from './routes/terms'
-import { Route as AdminProductsRouteImport } from './routes/admin/products'
+import { Route as ProductsPMProductsRouteImport } from './routes/ProductsPM/products'
 import { Route as ProductHandleRouteImport } from './routes/product.$handle'
 
 const IndexRoute = IndexRouteImport.update({
@@ -90,11 +90,13 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminProductsRoute = AdminProductsRouteImport.update({
-  id: '/admin/products',
-  path: '/admin/products',
+const ProductsPMProductsRoute = ProductsPMProductsRouteImport.update({
+  id: '/ProductsPM/products',
+  path: '/ProductsPM/products',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any).lazy(() =>
+  import('./routes/ProductsPM/products.lazy').then((d) => d.Route),
+)
 const ProductHandleRoute = ProductHandleRouteImport.update({
   id: '/product/$handle',
   path: '/product/$handle',
@@ -115,7 +117,7 @@ export interface FileRoutesByFullPath {
   '/seminars': typeof SeminarsRoute
   '/special-orders': typeof SpecialOrdersRoute
   '/terms': typeof TermsRoute
-  '/admin/products': typeof AdminProductsRoute
+  '/ProductsPM/products': typeof ProductsPMProductsRoute
   '/product/$handle': typeof ProductHandleRoute
 }
 export interface FileRoutesByTo {
@@ -132,7 +134,7 @@ export interface FileRoutesByTo {
   '/seminars': typeof SeminarsRoute
   '/special-orders': typeof SpecialOrdersRoute
   '/terms': typeof TermsRoute
-  '/admin/products': typeof AdminProductsRoute
+  '/ProductsPM/products': typeof ProductsPMProductsRoute
   '/product/$handle': typeof ProductHandleRoute
 }
 export interface FileRoutesById {
@@ -150,7 +152,7 @@ export interface FileRoutesById {
   '/seminars': typeof SeminarsRoute
   '/special-orders': typeof SpecialOrdersRoute
   '/terms': typeof TermsRoute
-  '/admin/products': typeof AdminProductsRoute
+  '/ProductsPM/products': typeof ProductsPMProductsRoute
   '/product/$handle': typeof ProductHandleRoute
 }
 export interface FileRouteTypes {
@@ -169,7 +171,7 @@ export interface FileRouteTypes {
     | '/seminars'
     | '/special-orders'
     | '/terms'
-    | '/admin/products'
+    | '/ProductsPM/products'
     | '/product/$handle'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -186,7 +188,7 @@ export interface FileRouteTypes {
     | '/seminars'
     | '/special-orders'
     | '/terms'
-    | '/admin/products'
+    | '/ProductsPM/products'
     | '/product/$handle'
   id:
     | '__root__'
@@ -203,7 +205,7 @@ export interface FileRouteTypes {
     | '/seminars'
     | '/special-orders'
     | '/terms'
-    | '/admin/products'
+    | '/ProductsPM/products'
     | '/product/$handle'
   fileRoutesById: FileRoutesById
 }
@@ -221,7 +223,7 @@ export interface RootRouteChildren {
   SeminarsRoute: typeof SeminarsRoute
   SpecialOrdersRoute: typeof SpecialOrdersRoute
   TermsRoute: typeof TermsRoute
-  AdminProductsRoute: typeof AdminProductsRoute
+  ProductsPMProductsRoute: typeof ProductsPMProductsRoute
   ProductHandleRoute: typeof ProductHandleRoute
 }
 
@@ -318,11 +320,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/products': {
-      id: '/admin/products'
-      path: '/admin/products'
-      fullPath: '/admin/products'
-      preLoaderRoute: typeof AdminProductsRouteImport
+    '/ProductsPM/products': {
+      id: '/ProductsPM/products'
+      path: '/ProductsPM/products'
+      fullPath: '/ProductsPM/products'
+      preLoaderRoute: typeof ProductsPMProductsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/product/$handle': {
@@ -349,7 +351,7 @@ const rootRouteChildren: RootRouteChildren = {
   SeminarsRoute: SeminarsRoute,
   SpecialOrdersRoute: SpecialOrdersRoute,
   TermsRoute: TermsRoute,
-  AdminProductsRoute: AdminProductsRoute,
+  ProductsPMProductsRoute: ProductsPMProductsRoute,
   ProductHandleRoute: ProductHandleRoute,
 }
 export const routeTree = rootRouteImport

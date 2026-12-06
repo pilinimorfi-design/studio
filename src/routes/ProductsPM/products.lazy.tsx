@@ -1,8 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createLazyFileRoute } from "@tanstack/react-router";
 
 import { ProductManagementForm } from "@/components/ProductManagementForm";
 
-export const Route = createFileRoute("/admin/products")({
+export const Route = createLazyFileRoute("/ProductsPM/products")({
   component: ProductManagementPage,
 });
 
