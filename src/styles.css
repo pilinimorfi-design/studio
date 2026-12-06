@@ -156,16 +156,16 @@
   0% {
     transform: perspective(600px) rotateY(0deg);
   }
-  92% {
-    transform: perspective(600px) rotateY(360deg);
+  33.333% {
+    transform: perspective(600px) rotateY(180deg);
   }
   100% {
-    transform: perspective(600px) rotateY(360deg);
+    transform: perspective(600px) rotateY(180deg);
   }
 }
 
 .logo-spin-3d {
-  animation: logo-spin-3d 10s ease-in-out infinite;
+  animation: logo-spin-3d 4.5s linear infinite;
   transform-style: preserve-3d;
   backface-visibility: visible;
 }
