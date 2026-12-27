@@ -28,6 +28,54 @@ import {
   updateManagedProduct,
 } from "@/lib/shopify";
 
+type ProductPhotosDirectoryHandle = {
+  name: string;
+  queryPermission?: (options: { mode: "read" }) => Promise<PermissionState>;
+  requestPermission?: (options: { mode: "read" }) => Promise<PermissionState>;
+};
+
+type ProductPhotosFileHandle = {
+  getFile: () => Promise<File>;
+};
+
+const PRODUCT_PHOTOS_DIRECTORY_DB = "pilinimorfi-product-photos";
+
+function openDirectoryDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(PRODUCT_PHOTOS_DIRECTORY_DB, 1);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore("handles");
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function saveDirectoryHandle(handle: object) {
+  const db = await openDirectoryDb();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction("handles", "readwrite");
+    transaction.objectStore("handles").put(handle, "productPhotos");
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+  });
+  db.close();
+}
+
+async function loadDirectoryHandle(): Promise<ProductPhotosDirectoryHandle | null> {
+  const db = await openDirectoryDb();
+  const handle = await new Promise<unknown>((resolve, reject) => {
+    const transaction = db.transaction("handles", "readonly");
+    const request = transaction.objectStore("handles").get("productPhotos");
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  db.close();
+  return handle && typeof handle === "object" && "name" in handle
+    ? (handle as ProductPhotosDirectoryHandle)
+    : null;
+}
+
 const emptyForm = () => ({
   title: "",
   description: "",
@@ -134,6 +182,8 @@ export function ProductManagementForm() {
   const [success, setSuccess] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  const [productPhotosDirectory, setProductPhotosDirectory] =
+    useState<ProductPhotosDirectoryHandle | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const categorySelectRef = useRef<HTMLButtonElement>(null);
   const products = useQuery({
@@ -155,6 +205,14 @@ export function ProductManagementForm() {
     categorySelectRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     categorySelectRef.current?.focus({ preventScroll: true });
   }, [categories.isSuccess, isAdmin, products.isSuccess]);
+
+  useEffect(() => {
+    void loadDirectoryHandle()
+      .then((handle) => {
+        if (handle) setProductPhotosDirectory(handle);
+      })
+      .catch(() => undefined);
+  }, []);
 
   function resetForm() {
     setForm(emptyForm());
@@ -215,6 +273,125 @@ export function ProductManagementForm() {
     } finally {
       setIsAddingCategory(false);
     }
+  }
+
+  async function uploadProductPhoto(file: File) {
+    setUploadError("");
+
+    if (!form.categoryId) {
+      setUploadError("Επιλέξτε πρώτα κατηγορία προϊόντος πριν ανεβάσετε φωτογραφία.");
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const selectedCat = categories.data?.find((category) => category.id === form.categoryId);
+      const categorySlug = selectedCat ? categoryToSlug(selectedCat.name) : "general";
+      const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
+      const path = `${categorySlug}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+
+      let bucketName = "images";
+      let { error: uploadErr } = await supabase.storage
+        .from(bucketName)
+        .upload(path, file, { upsert: false });
+
+      if (
+        uploadErr &&
+        (uploadErr.message?.includes("Bucket not found") ||
+          (uploadErr as { statusCode?: string }).statusCode === "404")
+      ) {
+        bucketName = "product-images";
+        const fallbackResult = await supabase.storage
+          .from(bucketName)
+          .upload(path, file, { upsert: false });
+        uploadErr = fallbackResult.error;
+      }
+
+      if (uploadErr) throw uploadErr;
+
+      const { data: urlData } = supabase.storage
+        .from(bucketName)
+        .getPublicUrl(path);
+
+      setForm((current) => ({ ...current, imageUrl: urlData.publicUrl }));
+    } catch (uploadException) {
+      setUploadError(
+        uploadException instanceof Error
+          ? uploadException.message
+          : "Η μεταφόρτωση απέτυχε.",
+      );
+    } finally {
+      setIsUploading(false);
+    }
+  }
+
+  async function chooseProductPhotosDirectory() {
+    const browser = window as Window & {
+      showDirectoryPicker?: (options?: { mode?: "read" }) => Promise<ProductPhotosDirectoryHandle>;
+    };
+
+    if (!browser.showDirectoryPicker) {
+      fileInputRef.current?.click();
+      return;
+    }
+
+    try {
+      const handle = await browser.showDirectoryPicker({ mode: "read" });
+      await saveDirectoryHandle(handle);
+      setProductPhotosDirectory(handle);
+      setUploadError("");
+    } catch (directoryException) {
+      if (directoryException instanceof DOMException && directoryException.name === "AbortError") return;
+      setUploadError("Δεν ήταν δυνατή η επιλογή φακέλου φωτογραφιών.");
+    }
+  }
+
+  async function openProductPhotosPicker() {
+    if (!form.categoryId) {
+      setUploadError("Επιλέξτε πρώτα κατηγορία προϊόντος πριν ανεβάσετε φωτογραφία.");
+      return;
+    }
+
+    const browser = window as Window & {
+      showOpenFilePicker?: (options: {
+        multiple?: boolean;
+        startIn?: ProductPhotosDirectoryHandle;
+        types?: Array<{ description: string; accept: Record<string, string[]> }>;
+      }) => Promise<ProductPhotosFileHandle[]>;
+    };
+
+    if (browser.showOpenFilePicker && productPhotosDirectory) {
+      try {
+        const permissionHandle = productPhotosDirectory as ProductPhotosDirectoryHandle & {
+          queryPermission: (options: { mode: "read" }) => Promise<PermissionState>;
+          requestPermission: (options: { mode: "read" }) => Promise<PermissionState>;
+        };
+        let permission = await permissionHandle.queryPermission({ mode: "read" });
+        if (permission !== "granted") {
+          permission = await permissionHandle.requestPermission({ mode: "read" });
+        }
+        if (permission !== "granted") return;
+
+        const handles = await browser.showOpenFilePicker({
+          multiple: false,
+          startIn: productPhotosDirectory,
+          types: [
+            {
+              description: "Εικόνες",
+              accept: { "image/*": [".png", ".jpg", ".jpeg", ".webp", ".gif"] },
+            },
+          ],
+        });
+        const file = await handles[0]?.getFile();
+        if (file) await uploadProductPhoto(file);
+      } catch (pickerException) {
+        if (pickerException instanceof DOMException && pickerException.name === "AbortError") return;
+        setUploadError("Δεν ήταν δυνατή η επιλογή εικόνας.");
+      }
+      return;
+    }
+
+    fileInputRef.current?.click();
   }
 
   function editProduct(product: ManagedProduct) {
@@ -427,75 +604,41 @@ export function ProductManagementForm() {
               <div>
                 <FieldLabel htmlFor="product-image">Φωτογραφία (προαιρετικό)</FieldLabel>
                 <div className="mt-1 flex flex-col gap-2">
-                  <label className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed border-border p-3 text-sm text-muted-foreground hover:border-primary hover:text-primary transition-colors">
-                    <Upload className="size-4 shrink-0" />
-                    {isUploading ? "Μεταφόρτωση..." : "Επιλέξτε αρχείο εικόνας"}
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      className="sr-only"
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => void chooseProductPhotosDirectory()}
+                    >
+                      Επιλογή φακέλου φωτογραφιών
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
                       disabled={isUploading}
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        setUploadError("");
-
-                        if (!form.categoryId) {
-                          setUploadError(
-                            "Επιλέξτε πρώτα κατηγορία προϊόντος πριν ανεβάσετε φωτογραφία.",
-                          );
-                          if (fileInputRef.current) fileInputRef.current.value = "";
-                          return;
-                        }
-
-                        setIsUploading(true);
-                        try {
-                          const selectedCat = categories.data?.find(
-                            (c) => c.id === form.categoryId,
-                          );
-                          const categorySlug = selectedCat
-                            ? categoryToSlug(selectedCat.name)
-                            : "general";
-                          const ext = file.name.split(".").pop() ?? "jpg";
-                          const path = `${categorySlug}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-
-                          // Upload to 'images' bucket (with fallback to 'product-images' if needed)
-                          let bucketName = "images";
-                          let { error: uploadErr } = await supabase.storage
-                            .from(bucketName)
-                            .upload(path, file, { upsert: false });
-
-                          if (
-                            uploadErr &&
-                            (uploadErr.message?.includes("Bucket not found") ||
-                              (uploadErr as { statusCode?: string }).statusCode === "404")
-                          ) {
-                            bucketName = "product-images";
-                            const fallbackResult = await supabase.storage
-                              .from(bucketName)
-                              .upload(path, file, { upsert: false });
-                            uploadErr = fallbackResult.error;
-                          }
-
-                          if (uploadErr) throw uploadErr;
-
-                          const { data: urlData } = supabase.storage
-                            .from(bucketName)
-                            .getPublicUrl(path);
-
-                          setForm((f) => ({ ...f, imageUrl: urlData.publicUrl }));
-                        } catch (err) {
-                          setUploadError(
-                            err instanceof Error ? err.message : "Η μεταφόρτωση απέτυχε.",
-                          );
-                        } finally {
-                          setIsUploading(false);
-                          if (fileInputRef.current) fileInputRef.current.value = "";
-                        }
-                      }}
-                    />
-                  </label>
+                      onClick={() => void openProductPhotosPicker()}
+                    >
+                      <Upload className="size-4 shrink-0" />
+                      {isUploading ? "Μεταφόρτωση..." : "Επιλέξτε εικόνα"}
+                    </Button>
+                  </div>
+                  {productPhotosDirectory && (
+                    <p className="text-xs text-muted-foreground">
+                      Φάκελος: {productPhotosDirectory.name}
+                    </p>
+                  )}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    disabled={isUploading}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) void uploadProductPhoto(file);
+                      event.target.value = "";
+                    }}
+                  />
                   {uploadError && (
                     <p role="alert" className="text-sm text-destructive">
                       {uploadError}
