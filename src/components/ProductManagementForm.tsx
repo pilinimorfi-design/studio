@@ -271,8 +271,12 @@ export function ProductManagementForm() {
     }
   }
 
-  const normalizeCategoryName = (value: string) =>
-    value.trim().normalize("NFKC").toLocaleLowerCase("el");
+  const normalizeCategoryName = (value: string) => {
+    const normalized = value.trim().normalize("NFKC").toLocaleLowerCase("el");
+    if (normalized === "βάζο") return "βάζα";
+    if (normalized === "πιάτο") return "πιάτα";
+    return normalized;
+  };
   const categoryGroups = (categories.data ?? []).map((category) => ({
     ...category,
     products: [] as ManagedProduct[],

@@ -156,15 +156,27 @@ export const listManagedProductCategories = createServerFn({ method: "POST" })
       .select("id, name")
       .order("name");
     if (error) throw new Error(`Η φόρτωση των κατηγοριών απέτυχε: ${error.message}`);
-    // Normalize synonymous category names: treat "Βάζο" as "Βάζα"
-    const normalized = rows?.map((row) => ({
-      ...row,
-      name: row.name.trim().toLocaleLowerCase("el") === "βάζο" ? "Βάζα" : row.name,
-    }));
-    // Remove potential duplicate entries after normalization
+    // Normalize synonymous category names.
+    const normalized = rows?.map((row) => {
+      const normalizedName = row.name.trim().toLocaleLowerCase("el");
+      return {
+        ...row,
+        name: normalizedName === "βάζο"
+          ? "Βάζα"
+          : normalizedName === "πιάτο"
+            ? "Πιάτα"
+            : row.name,
+      };
+    });
+    // Remove potential duplicate entries after normalization.
     const unique = normalized?.filter(
       (cat, index, self) =>
-        index === self.findIndex((c) => c.id === cat.id && c.name === cat.name),
+        index ===
+        self.findIndex(
+          (candidate) =>
+            candidate.name.trim().toLocaleLowerCase("el") ===
+            cat.name.trim().toLocaleLowerCase("el"),
+        ),
     );
     return unique;
   });

@@ -112,6 +112,7 @@ function Index() {
   const normalizeCategory = (name: string): string => {
     const trimmed = name.trim().toLocaleLowerCase("el");
     if (trimmed === "βάζο") return "Βάζα";
+    if (trimmed === "πιάτο") return "Πιάτα";
     // Preserve original capitalization for other names
     return name;
   };
