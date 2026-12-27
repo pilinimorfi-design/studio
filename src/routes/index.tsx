@@ -113,6 +113,7 @@ function Index() {
     const trimmed = name.trim().toLocaleLowerCase("el");
     if (trimmed === "βάζο") return "Βάζα";
     if (trimmed === "πιάτο") return "Πιάτα";
+    if (trimmed === "τασάκι") return "Τασάκια";
     // Preserve original capitalization for other names
     return name;
   };

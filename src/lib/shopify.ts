@@ -165,7 +165,9 @@ export const listManagedProductCategories = createServerFn({ method: "POST" })
           ? "Βάζα"
           : normalizedName === "πιάτο"
             ? "Πιάτα"
-            : row.name,
+            : normalizedName === "τασάκι"
+              ? "Τασάκια"
+              : row.name,
       };
     });
     // Remove potential duplicate entries after normalization.

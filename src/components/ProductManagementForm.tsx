@@ -1,6 +1,5 @@
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { Pencil, Plus, Trash2, Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -275,6 +274,7 @@ export function ProductManagementForm() {
     const normalized = value.trim().normalize("NFKC").toLocaleLowerCase("el");
     if (normalized === "βάζο") return "βάζα";
     if (normalized === "πιάτο") return "πιάτα";
+    if (normalized === "τασάκι") return "τασάκια";
     return normalized;
   };
   const categoryGroups = (categories.data ?? []).map((category) => ({
@@ -313,14 +313,6 @@ export function ProductManagementForm() {
           Διαχειριση καταστηματος
         </p>
         <h1 className="mt-3 font-display text-4xl text-foreground md:text-5xl">Προϊόντα</h1>
-        <p className="mt-3 max-w-2xl text-muted-foreground">
-          Ο δημόσιος κατάλογος και τα προϊόντα του αποθηκεύονται στη Supabase. Βρες τα προϊόντα στη{" "}
-          <Link to="/" className="underline underline-offset-4">
-            δημόσια σελίδα καταλόγου
-          </Link>
-          . Το καλάθι είναι ενεργό· η ολοκλήρωση παραγγελιών θα ενεργοποιηθεί μετά τη σύνδεση
-          EveryPay και των υπηρεσιών αποστολής.
-        </p>
       </header>
 
       <section className="mb-10 rounded-lg border border-border bg-card p-6 shadow-soft md:p-8">
@@ -358,7 +350,7 @@ export function ProductManagementForm() {
         )}
         {isAdmin && products.isSuccess && categories.isSuccess && (
           <p role="status" className="mt-4 text-sm text-primary">
-            Η σύνδεση στο διαχειριστικό ολοκληρώθηκε. Η εστίαση μεταφέρθηκε στην κατηγορία.
+            Η σύνδεση στο διαχειριστικό ολοκληρώθηκε.
           </p>
         )}
       </section>
@@ -380,12 +372,7 @@ export function ProductManagementForm() {
             <h2 className="font-display text-2xl">
               {editingProductId ? "Επεξεργασία προϊόντος" : "Νέο προϊόν"}
             </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Ο μοναδικός κωδικός SKU δημιουργείται αυτόματα.
-            </p>
-
             <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-              {/* 1. Κατηγορία */}
               <div>
                 <FieldLabel htmlFor="product-category">Κατηγορία</FieldLabel>
                 <Select
@@ -437,7 +424,6 @@ export function ProductManagementForm() {
                 )}
               </div>
 
-              {/* 2. Φωτογραφία */}
               <div>
                 <FieldLabel htmlFor="product-image">Φωτογραφία (προαιρετικό)</FieldLabel>
                 <div className="mt-1 flex flex-col gap-2">
@@ -518,7 +504,7 @@ export function ProductManagementForm() {
                   <Input
                     id="product-image"
                     type="url"
-                    placeholder="https://... (ή χρησιμοποιήστε το upload παραπάνω)"
+                    placeholder="https://..."
                     value={form.imageUrl}
                     onChange={(event) => setForm({ ...form, imageUrl: event.target.value })}
                   />
@@ -535,7 +521,6 @@ export function ProductManagementForm() {
                 </div>
               </div>
 
-              {/* 3. Τίτλος */}
               <div>
                 <FieldLabel htmlFor="product-title">Τίτλος</FieldLabel>
                 <Input
@@ -548,7 +533,6 @@ export function ProductManagementForm() {
                 />
               </div>
 
-              {/* 4. Περιγραφή */}
               <div>
                 <FieldLabel htmlFor="product-description">Περιγραφή</FieldLabel>
                 <Textarea
@@ -561,7 +545,6 @@ export function ProductManagementForm() {
                 />
               </div>
 
-              {/* 5. Τιμή & Απόθεμα */}
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <FieldLabel htmlFor="product-price">Τιμή (€)</FieldLabel>
@@ -590,14 +573,8 @@ export function ProductManagementForm() {
                 </div>
               </div>
 
-              {/* 6. Διαστάσεις */}
               <fieldset>
                 <legend className="mb-1.5 block text-sm font-medium">Διαστάσεις (cm)</legend>
-                <p className="mb-3 text-xs text-muted-foreground">
-                  Καταχωρίστε τις πραγματικές διαστάσεις του προϊόντος (επιτρέπονται και δεκαδικά,
-                  π.χ. 1.1). Για τη συσκευασία αποστολής προστίθεται αυτόματα +1 cm σε κάθε
-                  διάσταση.
-                </p>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div>
                     <FieldLabel htmlFor="product-height">Ύψος</FieldLabel>
@@ -641,7 +618,6 @@ export function ProductManagementForm() {
                 </div>
               </fieldset>
 
-              {/* 7. Βάρος */}
               <div>
                 <FieldLabel htmlFor="product-weight">Βάρος (g)</FieldLabel>
                 <Input
@@ -655,7 +631,6 @@ export function ProductManagementForm() {
                 />
               </div>
 
-              {/* 8. Χαρακτηριστικά κεραμικού */}
               <fieldset className="space-y-3">
                 <legend className="text-sm font-medium">Χαρακτηριστικά κεραμικού</legend>
                 <label className="flex items-center gap-2 text-sm">
@@ -690,16 +665,11 @@ export function ProductManagementForm() {
                 </label>
               </fieldset>
 
-              {/* 9. SKU */}
               <div>
                 <FieldLabel htmlFor="product-sku">Μοναδικός κωδικός προϊόντος (SKU)</FieldLabel>
                 <Input id="product-sku" value={sku} readOnly className="font-mono" />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Δημιουργείται αυτόματα και είναι μοναδικός για κάθε προϊόν.
-                </p>
               </div>
 
-              {/* 10. Δημοσίευση */}
               <label className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
@@ -710,7 +680,6 @@ export function ProductManagementForm() {
                 Δημοσίευση στον δημόσιο κατάλογο
               </label>
 
-              {/* 11. Οδηγίες φροντίδας */}
               <div>
                 <FieldLabel htmlFor="product-care">Οδηγίες φροντίδας</FieldLabel>
                 <Textarea
@@ -763,9 +732,6 @@ export function ProductManagementForm() {
 
           <section>
             <h2 className="font-display text-2xl">Κατάλογος Supabase ({products.data.length})</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Τα δημοσιευμένα προϊόντα εμφανίζονται στην αρχική σελίδα.
-            </p>
             {(categoryGroups.length > 0 || uncategorizedProducts.length > 0) && (
               <div className="mt-4 max-w-sm border-b border-border pb-4">
                 <Select
