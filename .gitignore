@@ -1,3 +1,6 @@
+# Vercel deployment output
+.vercel/
+
 # Logs
 logs
 *.log
@@ -35,3 +38,4 @@ dist-ssr
 .env
 .refactor/
 .refact/
+output/
