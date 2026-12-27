@@ -329,14 +329,14 @@ export function ProductManagementForm() {
     }
   }
 
-  async function chooseProductPhotosDirectory() {
+  async function chooseProductPhotosDirectory(): Promise<ProductPhotosDirectoryHandle | null> {
     const browser = window as Window & {
       showDirectoryPicker?: (options?: { mode?: "read" }) => Promise<ProductPhotosDirectoryHandle>;
     };
 
     if (!browser.showDirectoryPicker) {
       fileInputRef.current?.click();
-      return;
+      return null;
     }
 
     try {
@@ -344,9 +344,11 @@ export function ProductManagementForm() {
       await saveDirectoryHandle(handle);
       setProductPhotosDirectory(handle);
       setUploadError("");
+      return handle;
     } catch (directoryException) {
-      if (directoryException instanceof DOMException && directoryException.name === "AbortError") return;
+      if (directoryException instanceof DOMException && directoryException.name === "AbortError") return null;
       setUploadError("Δεν ήταν δυνατή η επιλογή φακέλου φωτογραφιών.");
+      return null;
     }
   }
 
@@ -395,9 +397,14 @@ export function ProductManagementForm() {
       }) => Promise<ProductPhotosFileHandle[]>;
     };
 
-    if (browser.showOpenFilePicker && productPhotosDirectory) {
+    let rootPhotosDirectory = productPhotosDirectory;
+    if (!rootPhotosDirectory) {
+      rootPhotosDirectory = await chooseProductPhotosDirectory();
+    }
+
+    if (browser.showOpenFilePicker && rootPhotosDirectory) {
       try {
-        const permissionHandle = productPhotosDirectory as ProductPhotosDirectoryHandle & {
+        const permissionHandle = rootPhotosDirectory as ProductPhotosDirectoryHandle & {
           queryPermission: (options: { mode: "read" }) => Promise<PermissionState>;
           requestPermission: (options: { mode: "read" }) => Promise<PermissionState>;
         };
@@ -412,11 +419,11 @@ export function ProductManagementForm() {
         );
         const startIn = selectedCategory
           ? await getCategoryPhotosDirectory(selectedCategory.name)
-          : productPhotosDirectory;
+          : rootPhotosDirectory;
 
         const handles = await browser.showOpenFilePicker({
           multiple: false,
-          startIn: startIn ?? productPhotosDirectory,
+          startIn: startIn ?? rootPhotosDirectory,
           types: [
             {
               description: "Εικόνες",
@@ -646,29 +653,15 @@ export function ProductManagementForm() {
               <div>
                 <FieldLabel htmlFor="product-image">Φωτογραφία (προαιρετικό)</FieldLabel>
                 <div className="mt-1 flex flex-col gap-2">
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => void chooseProductPhotosDirectory()}
-                    >
-                      Επιλογή φακέλου φωτογραφιών
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={isUploading}
-                      onClick={() => void openProductPhotosPicker()}
-                    >
-                      <Upload className="size-4 shrink-0" />
-                      {isUploading ? "Μεταφόρτωση..." : "Επιλέξτε εικόνα"}
-                    </Button>
-                  </div>
-                  {productPhotosDirectory && (
-                    <p className="text-xs text-muted-foreground">
-                      Φάκελος: {productPhotosDirectory.name}
-                    </p>
-                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isUploading}
+                    onClick={() => void openProductPhotosPicker()}
+                  >
+                    <Upload className="size-4 shrink-0" />
+                    {isUploading ? "Μεταφόρτωση..." : "Επιλέξτε εικόνα"}
+                  </Button>
                   <input
                     ref={fileInputRef}
                     type="file"
