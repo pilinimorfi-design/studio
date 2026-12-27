@@ -498,6 +498,7 @@ export function ProductManagementForm() {
 
   const normalizeCategoryName = (value: string) => {
     const normalized = value.trim().normalize("NFKC").toLocaleLowerCase("el");
+    if (normalized === "μπολ") return "μπόλ";
     if (normalized === "βάζο") return "βάζα";
     if (normalized === "πιάτο") return "πιάτα";
     if (normalized === "τασάκι") return "τασάκια";

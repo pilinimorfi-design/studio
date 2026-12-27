@@ -161,7 +161,9 @@ export const listManagedProductCategories = createServerFn({ method: "POST" })
       const normalizedName = row.name.trim().toLocaleLowerCase("el");
       return {
         ...row,
-        name: normalizedName === "βάζο"
+        name: normalizedName === "μπολ"
+          ? "Μπόλ"
+          : normalizedName === "βάζο"
           ? "Βάζα"
           : normalizedName === "πιάτο"
             ? "Πιάτα"

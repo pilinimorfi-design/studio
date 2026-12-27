@@ -111,6 +111,7 @@ function Index() {
   // Helper to normalize synonymous category names
   const normalizeCategory = (name: string): string => {
     const trimmed = name.trim().toLocaleLowerCase("el");
+    if (trimmed === "μπολ") return "Μπόλ";
     if (trimmed === "βάζο") return "Βάζα";
     if (trimmed === "πιάτο") return "Πιάτα";
     if (trimmed === "τασάκι") return "Τασάκια";
