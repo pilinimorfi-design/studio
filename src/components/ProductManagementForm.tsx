@@ -271,6 +271,37 @@ export function ProductManagementForm() {
     }
   }
 
+  const normalizeCategoryName = (value: string) =>
+    value.trim().normalize("NFKC").toLocaleLowerCase("el");
+  const categoryGroups = (categories.data ?? []).map((category) => ({
+    ...category,
+    products: [] as ManagedProduct[],
+  }));
+
+  if (products.isSuccess) {
+    for (const product of products.data) {
+      const category =
+        categoryGroups.find((group) => group.id === product.categoryId) ??
+        categoryGroups.find(
+          (group) => normalizeCategoryName(group.name) === normalizeCategoryName(product.productType),
+        );
+
+      if (category) {
+        category.products.push(product);
+      }
+    }
+  }
+
+  const uncategorizedProducts = products.isSuccess
+    ? products.data.filter((product) =>
+        !categoryGroups.some(
+          (category) =>
+            category.id === product.categoryId ||
+            normalizeCategoryName(category.name) === normalizeCategoryName(product.productType),
+        ),
+      )
+    : [];
+
   return (
     <div className="mx-auto max-w-6xl px-5 py-12 md:py-16">
       <header className="mb-10">
@@ -731,51 +762,159 @@ export function ProductManagementForm() {
             <p className="mt-2 text-sm text-muted-foreground">
               Τα δημοσιευμένα προϊόντα εμφανίζονται στην αρχική σελίδα.
             </p>
-            {products.data.length ? (
-              <ul className="mt-5 divide-y divide-border rounded-lg border border-border bg-card">
-                {products.data.map((product) => (
-                  <li key={product.id} className="flex items-center gap-4 p-4">
-                    {product.imageUrl ? (
-                      <img
-                        src={product.imageUrl}
-                        alt={product.title}
-                        className="size-16 rounded-md object-cover"
-                      />
-                    ) : (
-                      <div className="size-16 rounded-md bg-muted" aria-hidden="true" />
+            {(categoryGroups.length > 0 || uncategorizedProducts.length > 0) && (
+              <div className="mt-4 max-w-sm border-b border-border pb-4">
+                <Select
+                  onValueChange={(targetId) => {
+                    document
+                      .getElementById(targetId)
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                >
+                  <SelectTrigger aria-label="Μετάβαση σε κατηγορία">
+                    <SelectValue placeholder="Μετάβαση σε κατηγορία" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categoryGroups.map((category) => (
+                      <SelectItem
+                        key={category.id}
+                        value={`category-${category.id}`}
+                      >
+                        {category.name} ({category.products.length})
+                      </SelectItem>
+                    ))}
+                    {uncategorizedProducts.length > 0 && (
+                      <SelectItem value="category-uncategorized">
+                        Χωρίς κατηγορία ({uncategorizedProducts.length})
+                      </SelectItem>
                     )}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{product.title}</p>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {formatPrice(product.price.amount, product.price.currencyCode)} ·{" "}
-                        {product.isPublished ? "Δημοσιευμένο" : "Πρόχειρο"} · Απόθεμα:{" "}
-                        {product.stock}
-                      </p>
-                      <p className="text-xs text-muted-foreground">{product.sku}</p>
-                    </div>
-                    <div className="flex shrink-0 gap-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => editProduct(product)}
-                        aria-label={`Επεξεργασία ${product.title}`}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            {categoryGroups.length || uncategorizedProducts.length ? (
+              <div className="mt-5 space-y-8">
+                {categoryGroups.map((category) => (
+                  <section key={category.id} aria-labelledby={`category-${category.id}`}>
+                    <div className="mb-3 flex items-center gap-3">
+                      <h3
+                        id={`category-${category.id}`}
+                        className="font-display text-xl text-foreground"
                       >
-                        <Pencil />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => void removeProduct(product)}
-                        aria-label={`Διαγραφή ${product.title}`}
-                      >
-                        <Trash2 />
-                      </Button>
+                        {category.name}
+                      </h3>
+                      <span className="rounded-full bg-muted px-2.5 py-1 text-sm font-medium tabular-nums text-muted-foreground">
+                        {category.products.length}
+                      </span>
                     </div>
-                  </li>
+                    {category.products.length ? (
+                      <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+                        {category.products.map((product) => (
+                          <li key={product.id} className="flex items-center gap-4 p-4">
+                            {product.imageUrl ? (
+                              <img
+                                src={product.imageUrl}
+                                alt={product.title}
+                                className="size-16 rounded-md object-cover"
+                              />
+                            ) : (
+                              <div className="size-16 rounded-md bg-muted" aria-hidden="true" />
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate font-medium">{product.title}</p>
+                              <p className="mt-1 text-sm text-muted-foreground">
+                                {formatPrice(product.price.amount, product.price.currencyCode)} ·{" "}
+                                {product.isPublished ? "Δημοσιευμένο" : "Πρόχειρο"} · Απόθεμα:{" "}
+                                {product.stock}
+                              </p>
+                              <p className="text-xs text-muted-foreground">{product.sku}</p>
+                            </div>
+                            <div className="flex shrink-0 gap-1">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => editProduct(product)}
+                                aria-label={`Επεξεργασία ${product.title}`}
+                              >
+                                <Pencil />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => void removeProduct(product)}
+                                aria-label={`Διαγραφή ${product.title}`}
+                              >
+                                <Trash2 />
+                              </Button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-2 text-sm text-muted-foreground">Δεν υπάρχουν προϊόντα.</p>
+                    )}
+                  </section>
                 ))}
-              </ul>
+
+                {uncategorizedProducts.length > 0 && (
+                  <section aria-labelledby="category-uncategorized">
+                    <div className="mb-3 flex items-center gap-3">
+                      <h3 id="category-uncategorized" className="font-display text-xl text-foreground">
+                        Χωρίς κατηγορία
+                      </h3>
+                      <span className="rounded-full bg-muted px-2.5 py-1 text-sm font-medium tabular-nums text-muted-foreground">
+                        {uncategorizedProducts.length}
+                      </span>
+                    </div>
+                    <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+                      {uncategorizedProducts.map((product) => (
+                        <li key={product.id} className="flex items-center gap-4 p-4">
+                          {product.imageUrl ? (
+                            <img
+                              src={product.imageUrl}
+                              alt={product.title}
+                              className="size-16 rounded-md object-cover"
+                            />
+                          ) : (
+                            <div className="size-16 rounded-md bg-muted" aria-hidden="true" />
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-medium">{product.title}</p>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                              {formatPrice(product.price.amount, product.price.currencyCode)} ·{" "}
+                              {product.isPublished ? "Δημοσιευμένο" : "Πρόχειρο"} · Απόθεμα:{" "}
+                              {product.stock}
+                            </p>
+                            <p className="text-xs text-muted-foreground">{product.sku}</p>
+                          </div>
+                          <div className="flex shrink-0 gap-1">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => editProduct(product)}
+                              aria-label={`Επεξεργασία ${product.title}`}
+                            >
+                              <Pencil />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => void removeProduct(product)}
+                              aria-label={`Διαγραφή ${product.title}`}
+                            >
+                              <Trash2 />
+                            </Button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              </div>
             ) : (
               <p className="mt-6 text-sm text-muted-foreground">Δεν υπάρχουν προϊόντα ακόμη.</p>
             )}

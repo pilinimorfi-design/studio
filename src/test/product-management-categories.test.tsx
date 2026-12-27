@@ -91,5 +91,11 @@ describe("ProductManagementForm categories", () => {
     expect(await screen.findByText("Η κατηγορία «Φλιτζάνι» είναι διαθέσιμη.")).toBeInTheDocument();
     fireEvent.click(categorySelect);
     expect(await screen.findByRole("option", { name: "Φλιτζάνι" })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(await screen.findByRole("heading", { name: "Μπολ" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Πιάτο" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Φλιτζάνι" })).toBeInTheDocument();
+    expect(screen.getAllByText("0").length).toBeGreaterThanOrEqual(3);
   });
 });
