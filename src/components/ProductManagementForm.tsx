@@ -32,6 +32,10 @@ type ProductPhotosDirectoryHandle = {
   name: string;
   queryPermission?: (options: { mode: "read" }) => Promise<PermissionState>;
   requestPermission?: (options: { mode: "read" }) => Promise<PermissionState>;
+  getDirectoryHandle?: (
+    name: string,
+    options?: { create?: boolean },
+  ) => Promise<ProductPhotosDirectoryHandle>;
 };
 
 type ProductPhotosFileHandle = {
@@ -346,6 +350,37 @@ export function ProductManagementForm() {
     }
   }
 
+  async function getCategoryPhotosDirectory(categoryName: string) {
+    const rootHandle = productPhotosDirectory as
+      | (ProductPhotosDirectoryHandle & {
+          getDirectoryHandle: (
+            name: string,
+            options?: { create?: boolean },
+          ) => Promise<ProductPhotosDirectoryHandle>;
+        })
+      | null;
+
+    if (!rootHandle?.getDirectoryHandle) return rootHandle;
+
+    const folderNames = [...new Set([
+      categoryName,
+      categoryName === "Μπολ" ? "Μπόλ" : categoryName,
+      categoryName === "Κούπα" ? "Κούπες" : categoryName,
+      categoryName === "Πιάτο" ? "Πιάτα" : categoryName,
+      categoryName === "Τασάκι" ? "Τασάκια" : categoryName,
+    ])];
+
+    for (const folderName of folderNames) {
+      try {
+        return await rootHandle.getDirectoryHandle(folderName);
+      } catch {
+        // Try the next supported folder name.
+      }
+    }
+
+    return rootHandle;
+  }
+
   async function openProductPhotosPicker() {
     if (!form.categoryId) {
       setUploadError("Επιλέξτε πρώτα κατηγορία προϊόντος πριν ανεβάσετε φωτογραφία.");
@@ -372,9 +407,16 @@ export function ProductManagementForm() {
         }
         if (permission !== "granted") return;
 
+        const selectedCategory = categories.data?.find(
+          (category) => category.id === form.categoryId,
+        );
+        const startIn = selectedCategory
+          ? await getCategoryPhotosDirectory(selectedCategory.name)
+          : productPhotosDirectory;
+
         const handles = await browser.showOpenFilePicker({
           multiple: false,
-          startIn: productPhotosDirectory,
+          startIn: startIn ?? productPhotosDirectory,
           types: [
             {
               description: "Εικόνες",
