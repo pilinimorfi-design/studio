@@ -25,7 +25,12 @@ export type ContactInput = z.infer<typeof contactSchema>;
 export const submitContactMessage = createServerFn({ method: "POST" })
   .validator((input: ContactInput) => contactSchema.parse(input))
   .handler(async ({ data }) => {
-    const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
+    const key =
+    process.env["SUPABASE_PUBLISHABLE_KEY"] ||
+    process.env["SUPABASE_ANON_KEY"];
+  if (!process.env["SUPABASE_URL"] || !key) {
+    throw new Error("Missing Supabase environment variables.");
+  }
     const supabase = createClient<Database>(process.env["SUPABASE_URL"]!, key, {
       auth: { persistSession: false },
       // Opaque sb_ keys aren't JWTs; send only apikey, not the default Authorization bearer.
